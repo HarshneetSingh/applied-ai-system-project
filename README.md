@@ -119,6 +119,12 @@ Open [http://localhost:8501](http://localhost:8501) in your browser. Navigate to
 
 ---
 
+## Demo Video
+
+Watch the end-to-end demo: [Loom Video](https://www.loom.com/share/9c46460d5589466ea6372a97ff02e44b)
+
+---
+
 ## Sample Inputs and Outputs
 
 ### Example 1 — Emergency
