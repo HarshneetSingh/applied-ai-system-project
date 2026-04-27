@@ -1,5 +1,7 @@
 import streamlit as st
 from pawpal_system import Owner, Pet, Task, Scheduler
+from src.evaluator import evaluate_query
+from src.retriever import retrieve_context
 
 st.set_page_config(page_title="PawPal+", page_icon="🐾", layout="wide")
 st.title("🐾 PawPal+")
@@ -40,7 +42,9 @@ if "task_rows" not in st.session_state:
 # ---------------------------------------------------------------------------
 # Main area — tabs
 # ---------------------------------------------------------------------------
-tab_tasks, tab_plan, tab_filter = st.tabs(["📋 Tasks", "📅 Daily Plan", "🔍 Filter & History"])
+tab_tasks, tab_plan, tab_filter, tab_ai = st.tabs(
+    ["📋 Tasks", "📅 Daily Plan", "🔍 Filter & History", "🐶 AI Assistant"]
+)
 
 # ===== TAB 1: Add Tasks =====
 with tab_tasks:
@@ -195,3 +199,57 @@ with tab_filter:
             } for t in results])
         else:
             st.info("No tasks match the selected filters.")
+
+# ===== TAB 4: AI Assistant =====
+with tab_ai:
+    st.subheader("🐶 AI-Powered Pet Care Assistant")
+    st.caption(
+        "Ask any pet care question. The system retrieves relevant facts from our "
+        "knowledge base and uses AI to generate a grounded response."
+    )
+
+    question = st.text_input(
+        "Your question",
+        placeholder="e.g. My dog ate chocolate, my cat is vomiting, how much exercise does a husky need?",
+    )
+
+    if st.button("Get AI Advice 🔍"):
+        if not question.strip():
+            st.warning("Please enter a question first.")
+        else:
+            # --- Step 1: Guardrail evaluation (runs instantly, no API call) ---
+            eval_result = evaluate_query(question)
+            risk = eval_result["risk_level"]
+
+            if risk == "emergency":
+                st.error(eval_result["warning_message"])
+            elif risk == "warning":
+                st.warning(eval_result["warning_message"])
+            else:
+                st.success(eval_result["warning_message"])
+
+            col_conf, _ = st.columns([1, 3])
+            with col_conf:
+                st.metric("Guardrail Confidence", f"{eval_result['confidence']:.0%}")
+
+            st.divider()
+
+            # --- Step 2: Retrieve context + call AI ---
+            with st.spinner("Retrieving knowledge and generating response..."):
+                try:
+                    from src.ai_assistant import generate_pet_response
+
+                    context = retrieve_context(question)
+                    ai_response = generate_pet_response(question)
+
+                    st.markdown("### 🤖 AI Response")
+                    st.write(ai_response)
+
+                    if context:
+                        with st.expander("📚 Retrieved context used by the AI"):
+                            st.text(context)
+                    else:
+                        st.caption("No specific knowledge-base context was found for this query.")
+
+                except Exception as e:
+                    st.error(f"Something went wrong: {e}")
