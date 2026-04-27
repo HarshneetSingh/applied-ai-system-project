@@ -112,6 +112,13 @@ def test_retriever_finds_seizure_context():
     assert len(context) > 0
 
 
+def test_retriever_handles_common_typos():
+    """A typo like 'choclate' should still find chocolate-related context."""
+    context = retrieve_context("my dog ate choclate")
+    assert len(context) > 0
+    assert "chocolate" in context.lower()
+
+
 def test_retriever_empty_query_returns_string():
     """An empty or very short query must return a string (not raise an exception)."""
     result = retrieve_context("")
